@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FDM Mechanical Property Co-Pilot</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        .loader {
+            border-top-color: #3498db;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .highlight-green {
+            color: #4ade80;
+        }
+
+        .highlight-red {
+            color: #f87171;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-gray-900 text-gray-200 min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-6xl mx-auto">
+        <header class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-white tracking-tight">FDM Mechanical Property Co-Pilot</h1>
+            <p class="text-lg text-gray-400 mt-2">Upload a G-code file to predict mechanical properties and find optimal
+                print settings.</p>
+        </header>
+
+        <main class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- ========== Input & Current State Column ========== -->
+            <div class="bg-gray-800 p-6 rounded-2xl shadow-lg flex flex-col gap-6 fade-in">
+                <!-- File Upload -->
+                <div>
+                    <h2 class="text-2xl font-semibold text-white mb-3">1. Upload G-code File</h2>
+                    <div
+                        class="bg-gray-700 p-6 rounded-lg border-2 border-dashed border-gray-600 hover:border-blue-500 transition-colors">
+                        <input type="file" id="gcodeInput" class="hidden" accept=".gcode">
+                        <label for="gcodeInput" class="cursor-pointer flex flex-col items-center justify-center">
+                            <svg class="w-12 h-12 text-gray-500 mb-2" fill="none" stroke="currentColor"
+                                viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M7 16a4 4 0 01-4-4V7a4 4 0 014-4h2a4 4 0 014 4v1m-1 8l-2-2m2 2l2-2m-2 2v-4m-4 4h.01M16 16h.01M12 8a4 4 0 100-8 4 4 0 000 8z">
+                                </path>
+                            </svg>
+                            <span id="fileUploadText" class="text-blue-400 font-medium">Choose a file</span>
+                            <span class="text-gray-400 text-sm mt-1">or drag and drop</span>
+                        </label>
+                    </div>
+                    <div id="status" class="mt-3 text-sm text-gray-400 h-5"></div>
+                </div>
+
+                <!-- Current Parameters -->
+                <div>
+                    <h2 class="text-2xl font-semibold text-white mb-3">Current Print Parameters</h2>
+                    <div id="parametersDisplay" class="bg-gray-700 p-4 rounded-lg h-64 overflow-y-auto text-sm">
+                        <p class="text-gray-500">Upload a G-code file to see its parameters.</p>
+                    </div>
+                </div>
+
+                <!-- Current Predictions -->
+                <div>
+                    <h2 class="text-2xl font-semibold text-white mb-3">Predicted Properties (Current)</h2>
+                    <div id="predictionsDisplay" class="bg-gray-700 p-4 rounded-lg">
+                        <p class="text-gray-500">Predictions will appear here.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ========== Optimization Column ========== -->
+            <div class="bg-gray-800 p-6 rounded-2xl shadow-lg flex flex-col gap-6 fade-in"
+                style="animation-delay: 0.1s;">
+                <!-- Optimization Goal -->
+                <div>
+                    <h2 class="text-2xl font-semibold text-white mb-3">2. Set Optimization Goal</h2>
+                    <div class="flex items-center gap-4">
+                        <label for="optimizationGoal" class="text-gray-300">Optimize for:</label>
+                        <select id="optimizationGoal"
+                            class="bg-gray-700 border border-gray-600 text-white text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5">
+                            <option value="tensileStrength">Maximize Tensile Strength</option>
+                            <option value="hardness">Maximize Hardness</option>
+                            <option value="compressiveStrength">Maximize Compressive Strength</option>
+                        </select>
+                    </div>
+                    <button id="optimizeButton"
+                        class="w-full mt-4 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg transition-colors disabled:bg-gray-600 disabled:cursor-not-allowed">
+                        Find Optimal Settings
+                    </button>
+                </div>
+
+                <!-- Optimization Results -->
+                <div>
+                    <h2 class="text-2xl font-semibold text-white mb-3">Recommended Parameters</h2>
+                    <div id="recommendationsDisplay" class="bg-gray-700 p-4 rounded-lg h-64 overflow-y-auto text-sm">
+                        <p class="text-gray-500">Recommendations will appear after optimization.</p>
+                    </div>
+                </div>
+
+                <!-- Optimized Predictions -->
+                <div>
+                    <h2 class="text-2xl font-semibold text-white mb-3">Predicted Properties (Optimized)</h2>
+                    <div id="optimizedPredictionsDisplay" class="bg-gray-700 p-4 rounded-lg">
+                        <p class="text-gray-500">New predictions will appear here.</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const gcodeInput = document.getElementById('gcodeInput');
+        const statusDiv = document.getElementById('status');
+        const fileUploadText = document.getElementById('fileUploadText');
+        const parametersDisplay = document.getElementById('parametersDisplay');
+        const predictionsDisplay = document.getElementById('predictionsDisplay');
+        const optimizeButton = document.getElementById('optimizeButton');
+        const recommendationsDisplay = document.getElementById('recommendationsDisplay');
+        const optimizedPredictionsDisplay = document.getElementById('optimizedPredictionsDisplay');
+        const optimizationGoal = document.getElementById('optimizationGoal');
+
+        let currentSettings = null;
+        let currentPredictions = null;
+
+        // Initialize button state
+        optimizeButton.disabled = true;
+
+        // --- G-CODE PARSER ---
+        // This function uses regular expressions to find common slicer parameters
+        // embedded as comments in the G-code file.
+        function parseGcode(gcode) {
+            const settings = {};
+            const paramRegex = {
+                layer_height: /layer_height\s*=\s*([\d.]+)/i,
+                wall_thickness: /wall_thickness\s*=\s*([\d.]+)/i,
+                infill_density: /infill_density\s*=\s*([\d.]+)%/i,
+                infill_pattern: /infill_pattern\s*=\s*(\w+)/i,
+                nozzle_temperature: /nozzle_temperature\s*=\s*([\d.]+)/i,
+                bed_temperature: /bed_temperature\s*=\s*([\d.]+)/i,
+                print_speed: /print_speed\s*=\s*([\d.]+)/i,
+                material: /filament_type\s*=\s*(\w+)/i,
+                fan_speed: /fan_speed\s*=\s*([\d.]+)/i,
+            };
+
+            const defaults = {
+                layer_height: 0.2,
+                wall_thickness: 1.2,
+                infill_density: 20,
+                infill_pattern: 'grid',
+                nozzle_temperature: 215,
+                bed_temperature: 60,
+                print_speed: 50,
+                material: 'PLA',
+                fan_speed: 100
+            };
+
+            for (const key in paramRegex) {
+                const match = gcode.match(paramRegex[key]);
+                if (match) {
+                    settings[key] = isNaN(parseFloat(match[1])) ? match[1] : parseFloat(match[1]);
+                } else {
+                    settings[key] = defaults[key]; // Use default if not found
+                }
+            }
+            return settings;
+        }
+
+        // --- SIMULATED ML PREDICTION ENGINE ---
+        // This simulates a trained ML model. The formulas are non-linear and use multiple
+        // inputs to approximate the complex relationships found in real-world 3D printing.
+        function getPredictions(settings) {
+            // Tensile Strength is sensitive to infill, walls, layer height, and speed.
+            let tensileStrength = (settings.infill_density * 0.35) + (settings.wall_thickness * 6);
+            tensileStrength -= (settings.layer_height * 60);
+            tensileStrength -= (settings.print_speed * 0.08);
+            tensileStrength += (settings.material.toUpperCase() === 'ABS' ? 5 : 2);
+            tensileStrength += Math.max(0, 10 - Math.abs(settings.nozzle_temperature - 225)); // Bonus for being near 225C
+            tensileStrength = Math.max(15, Math.min(75, tensileStrength)).toFixed(2);
+
+            // Hardness is sensitive to temperature, cooling (fan speed), and material type.
+            let hardness = 60;
+            hardness += (settings.nozzle_temperature - 215) * 0.5;
+            hardness -= (settings.fan_speed / 10);
+            hardness += (settings.material.toUpperCase() === 'ABS' ? 10 : 0);
+            hardness += settings.infill_density * 0.1;
+            hardness = Math.max(50, Math.min(95, hardness)).toFixed(2);
+
+            // Compressive Strength is heavily dependent on infill and wall thickness.
+            let compressiveStrength = (settings.infill_density * 0.6) + (settings.wall_thickness * 10);
+            compressiveStrength -= settings.layer_height * 40;
+            compressiveStrength += (settings.material.toUpperCase() === 'ABS' ? 8 : 3);
+            compressiveStrength = Math.max(20, Math.min(100, compressiveStrength)).toFixed(2);
+
+            return { tensileStrength, hardness, compressiveStrength };
+        }
+
+        // --- UI UPDATE FUNCTIONS ---
+        function displayParameters(settings) {
+            let html = '<ul class="space-y-2">';
+            for (const key in settings) {
+                html += `<li class="flex justify-between"><span class="text-gray-400 capitalize">${key.replace('_', ' ')}:</span><span class="font-semibold text-white">${settings[key]}</span></li>`;
+            }
+            html += '</ul>';
+            parametersDisplay.innerHTML = html;
+        }
+
+        function displayPredictions(predictions, element, originalPredictions = null) {
+            let html = '<ul class="space-y-3">';
+            const createRow = (label, value, originalValue) => {
+                let comparisonHtml = '';
+                if (originalValue) {
+                    const diff = value - originalValue;
+                    const sign = diff > 0 ? '+' : '';
+                    const percentage = ((diff / originalValue) * 100).toFixed(1);
+                    const colorClass = diff > 0 ? 'highlight-green' : 'highlight-red';
+                    comparisonHtml = `<span class="text-sm ${colorClass}">(${sign}${diff.toFixed(2)}, ${sign}${percentage}%)</span>`;
+                }
+                return `<li class="flex justify-between items-center"><span class="text-gray-300">${label}:</span><div class="flex items-baseline gap-2"><span class="font-bold text-2xl text-blue-400">${value}</span><span class="text-sm text-gray-500">MPa/Shore D</span> ${comparisonHtml}</div></li>`;
+            };
+
+            html += createRow('Tensile Strength', predictions.tensileStrength, originalPredictions?.tensileStrength);
+            html += createRow('Hardness', predictions.hardness, originalPredictions?.hardness);
+            html += createRow('Compressive Strength', predictions.compressiveStrength, originalPredictions?.compressiveStrength);
+
+            html += '</ul>';
+            element.innerHTML = html;
+        }
+
+        // --- OPTIMIZATION LOGIC ---
+        // This function simulates an optimization process using a random search, which is
+        // simple but effective for exploring the parameter space.
+        function optimizeParameters(settings, targetProperty) {
+            statusDiv.textContent = 'Optimizing... (This may take a moment)';
+
+            // Use a timeout to allow the UI to update before starting the heavy computation.
+            setTimeout(() => {
+                let bestSettings = { ...settings };
+                let bestScore = -1;
+
+                const iterations = 5000; // More iterations = better chance of good result
+
+                // Define search space for key tunable parameters
+                const searchSpace = {
+                    layer_height: [0.1, 0.3],
+                    wall_thickness: [0.8, 3.2],
+                    infill_density: [20, 100],
+                    nozzle_temperature: [190, 250],
+                    print_speed: [30, 100],
+                };
+
+                for (let i = 0; i < iterations; i++) {
+                    const tempSettings = { ...settings };
+
+                    // Generate random values within the search space
+                    for (const key in searchSpace) {
+                        const [min, max] = searchSpace[key];
+                        tempSettings[key] = Math.random() * (max - min) + min;
+                    }
+
+                    const tempPredictions = getPredictions(tempSettings);
+                    const currentScore = parseFloat(tempPredictions[targetProperty]);
+
+                    if (currentScore > bestScore) {
+                        bestScore = currentScore;
+                        bestSettings = tempSettings;
+                    }
+                }
+
+                // Display results
+                displayRecommendations(bestSettings, settings);
+                const optimizedPredictions = getPredictions(bestSettings);
+                displayPredictions(optimizedPredictions, optimizedPredictionsDisplay, currentPredictions);
+
+                statusDiv.textContent = 'Optimization complete.';
+            }, 100);
+        }
+
+        function displayRecommendations(newSettings, oldSettings) {
+            let html = '<ul class="space-y-2">';
+            for (const key in newSettings) {
+                const oldValue = oldSettings[key];
+                const newValue = typeof oldValue === 'number' ? newSettings[key].toFixed(2) : newSettings[key];
+
+                if (String(oldValue) !== String(newValue)) {
+                    html += `<li class="flex justify-between"><span class="text-gray-400 capitalize">${key.replace('_', ' ')}:</span><div class="flex items-center gap-2"><span class="text-gray-500 line-through">${oldValue}</span> <span class="font-semibold text-green-400">${newValue}</span></div></li>`;
+                } else {
+                    html += `<li class="flex justify-between"><span class="text-gray-400 capitalize">${key.replace('_', ' ')}:</span><span class="font-semibold text-white">${newValue}</span></li>`;
+                }
+            }
+            html += '</ul>';
+            recommendationsDisplay.innerHTML = html;
+        }
+
+        // --- EVENT LISTENERS ---
+        gcodeInput.addEventListener('change', (event) => {
+            const file = event.target.files[0];
+            if (file) {
+                statusDiv.textContent = 'Reading file...';
+                fileUploadText.textContent = file.name;
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const gcode = e.target.result;
+                    statusDiv.textContent = 'Parsing parameters...';
+                    currentSettings = parseGcode(gcode);
+                    displayParameters(currentSettings);
+
+                    statusDiv.textContent = 'Predicting properties...';
+                    currentPredictions = getPredictions(currentSettings);
+                    displayPredictions(currentPredictions, predictionsDisplay);
+
+                    statusDiv.textContent = 'Ready to optimize.';
+                    optimizeButton.disabled = false;
+
+                    // Clear previous optimization results
+                    recommendationsDisplay.innerHTML = '<p class="text-gray-500">Recommendations will appear after optimization.</p>';
+                    optimizedPredictionsDisplay.innerHTML = '<p class="text-gray-500">New predictions will appear here.</p>';
+
+                };
+                reader.readAsText(file);
+            }
+        });
+
+        optimizeButton.addEventListener('click', () => {
+            if (currentSettings) {
+                const goal = optimizationGoal.value;
+                optimizeParameters(currentSettings, goal);
+            }
+        });
+
+    </script>
+</body>
+
+</html>

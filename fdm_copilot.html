@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FDM Mechanical Property Co-Pilot</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        .highlight-green {
+            color: #4ade80;
+        }
+
+        .highlight-red {
+            color: #f87171;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .custom-checkbox:checked {
+            background-color: #3b82f6;
+            border-color: #3b82f6;
+        }
+
+        .custom-checkbox:checked+label {
+            color: #e5e7eb;
+        }
+
+        .lock-checkbox:checked {
+            background-color: #f59e0b;
+            border-color: #f59e0b;
+        }
+    </style>
+</head>
+
+<body class="bg-gray-900 text-gray-200 min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-6xl mx-auto">
+        <header class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-white tracking-tight">FDM Mechanical Property Co-Pilot</h1>
+            <p class="text-lg text-gray-400 mt-2">Upload a G-code file, select your goals, and find the optimal print
+                settings.</p>
+        </header>
+
+        <main class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- ========== Input & Current State Column ========== -->
+            <div class="bg-gray-800 p-6 rounded-2xl shadow-lg flex flex-col gap-6 fade-in">
+                <!-- File Upload -->
+                <div>
+                    <h2 class="text-2xl font-semibold text-white mb-3">1. Upload G-code File</h2>
+                    <div
+                        class="bg-gray-700 p-6 rounded-lg border-2 border-dashed border-gray-600 hover:border-blue-500 transition-colors">
+                        <input type="file" id="gcodeInput" class="hidden" accept=".gcode,.txt">
+                        <label for="gcodeInput" class="cursor-pointer flex flex-col items-center justify-center">
+                            <svg class="w-12 h-12 text-gray-500 mb-2" fill="none" stroke="currentColor"
+                                viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M7 16a4 4 0 01-4-4V7a4 4 0 014-4h2a4 4 0 014 4v1m-1 8l-2-2m2 2l2-2m-2 2v-4m-4 4h.01M16 16h.01M12 8a4 4 0 100-8 4 4 0 000 8z">
+                                </path>
+                            </svg>
+                            <span id="fileUploadText" class="text-blue-400 font-medium">Choose a file</span>
+                            <span class="text-gray-400 text-sm mt-1">or drag and drop</span>
+                        </label>
+                    </div>
+                    <div id="status" class="mt-3 text-sm text-gray-400 h-5"></div>
+                </div>
+
+                <!-- Current Parameters -->
+                <div>
+                    <h2 class="text-2xl font-semibold text-white mb-3 flex items-center justify-between">
+                        <span>Current Print Parameters</span>
+                        <span class="text-xs font-mono text-amber-400">LOCK 🔒</span>
+                    </h2>
+                    <div id="parametersDisplay" class="bg-gray-700 p-4 rounded-lg h-64 overflow-y-auto text-sm">
+                        <p class="text-gray-500">Upload a G-code file to see its parameters.</p>
+                    </div>
+                </div>
+
+                <!-- Current Predictions -->
+                <div>
+                    <h2 class="text-2xl font-semibold text-white mb-3">Predicted Properties (Current)</h2>
+                    <div id="predictionsDisplay" class="bg-gray-700 p-4 rounded-lg">
+                        <p class="text-gray-500">Predictions will appear here.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ========== Optimization Column ========== -->
+            <div class="bg-gray-800 p-6 rounded-2xl shadow-lg flex flex-col gap-6 fade-in"
+                style="animation-delay: 0.1s;">
+                <!-- Optimization Goal -->
+                <div>
+                    <h2 class="text-2xl font-semibold text-white mb-3">2. Set Optimization Goals</h2>
+                    <div id="optimizationGoals"
+                        class="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-gray-700 p-4 rounded-lg">
+                        <div class="flex items-center">
+                            <input id="goal_tension" type="checkbox" value="tension_strenght"
+                                class="custom-checkbox w-5 h-5 text-blue-600 bg-gray-600 border-gray-500 rounded focus:ring-blue-600">
+                            <label for="goal_tension" class="ml-2 text-sm font-medium text-gray-400">Max Tension</label>
+                        </div>
+                        <div class="flex items-center">
+                            <input id="goal_roughness" type="checkbox" value="roughness"
+                                class="custom-checkbox w-5 h-5 text-blue-600 bg-gray-600 border-gray-500 rounded focus:ring-blue-600">
+                            <label for="goal_roughness" class="ml-2 text-sm font-medium text-gray-400">Min
+                                Roughness</label>
+                        </div>
+                        <div class="flex items-center">
+                            <input id="goal_elongation" type="checkbox" value="elongation"
+                                class="custom-checkbox w-5 h-5 text-blue-600 bg-gray-600 border-gray-500 rounded focus:ring-blue-600">
+                            <label for="goal_elongation" class="ml-2 text-sm font-medium text-gray-400">Max
+                                Elongation</label>
+                        </div>
+                    </div>
+                    <button id="optimizeButton"
+                        class="w-full mt-4 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg transition-colors disabled:bg-gray-600 disabled:cursor-not-allowed flex items-center justify-center h-12">
+                        <span id="optimizeButtonText">Find Optimal Settings</span>
+                        <svg id="optimizerSpinner" class="animate-spin h-5 w-5 text-white hidden"
+                            xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4">
+                            </circle>
+                            <path class="opacity-75" fill="currentColor"
+                                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
+                            </path>
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Optimization Results -->
+                <div>
+                    <h2 class="text-2xl font-semibold text-white mb-3">Recommended Parameters</h2>
+                    <div id="recommendationsDisplay" class="bg-gray-700 p-4 rounded-lg h-64 overflow-y-auto text-sm">
+                        <p class="text-gray-500">Recommendations will appear after optimization.</p>
+                    </div>
+                </div>
+
+                <!-- Optimized Predictions -->
+                <div>
+                    <h2 class="text-2xl font-semibold text-white mb-3">Predicted Properties (Optimized)</h2>
+                    <div id="optimizedPredictionsDisplay" class="bg-gray-700 p-4 rounded-lg">
+                        <p class="text-gray-500">New predictions will appear here.</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const gcodeInput = document.getElementById('gcodeInput');
+        const statusDiv = document.getElementById('status');
+        const fileUploadText = document.getElementById('fileUploadText');
+        const parametersDisplay = document.getElementById('parametersDisplay');
+        const predictionsDisplay = document.getElementById('predictionsDisplay');
+        const optimizeButton = document.getElementById('optimizeButton');
+        const optimizeButtonText = document.getElementById('optimizeButtonText');
+        const optimizerSpinner = document.getElementById('optimizerSpinner');
+        const recommendationsDisplay = document.getElementById('recommendationsDisplay');
+        const optimizedPredictionsDisplay = document.getElementById('optimizedPredictionsDisplay');
+        const optimizationGoalsContainer = document.getElementById('optimizationGoals');
+
+        const API_BASE_URL = 'http://127.0.0.1:5000';
+
+        let currentSettings = null;
+        let currentPredictions = null;
+
+        optimizeButton.disabled = true;
+
+        function displayParameters(settings) {
+            let html = '<ul class="space-y-2">';
+            for (const key in settings) {
+                html += `
+                    <li class="flex justify-between items-center">
+                        <label for="lock_${key}" class="text-gray-400 capitalize flex-grow cursor-pointer">${key.replace(/_/g, ' ')}:</label>
+                        <span class="font-semibold text-white mr-4">${settings[key]}</span>
+                        <input type="checkbox" id="lock_${key}" name="${key}" class="lock-checkbox w-4 h-4 text-amber-500 bg-gray-600 border-gray-500 rounded focus:ring-amber-600 cursor-pointer">
+                    </li>`;
+            }
+            html += '</ul>';
+            parametersDisplay.innerHTML = html;
+        }
+
+        function displayPredictions(predictions, element, originalPredictions = null) {
+            let html = '<ul class="space-y-3">';
+            const createRow = (label, value, originalValue, unit, higherIsBetter = true) => {
+                let comparisonHtml = '';
+                if (originalValue !== null) {
+                    const diff = value - originalValue;
+                    const sign = diff > 0 ? '+' : '';
+                    const percentage = originalValue !== 0 ? ((diff / Math.abs(originalValue)) * 100).toFixed(1) : '...';
+                    let colorClass = '';
+                    if (Math.abs(diff) > 0.001) { // Floating point check
+                        if ((diff > 0 && higherIsBetter) || (diff < 0 && !higherIsBetter)) {
+                            colorClass = 'highlight-green';
+                        } else {
+                            colorClass = 'highlight-red';
+                        }
+                    }
+                    comparisonHtml = `<span class="text-sm ${colorClass}">(${sign}${diff.toFixed(2)}, ${sign}${percentage}%)</span>`;
+                }
+                return `<li class="flex justify-between items-center"><span class="text-gray-300">${label}:</span><div class="flex items-baseline gap-2"><span class="font-bold text-2xl text-blue-400">${value}</span><span class="text-sm text-gray-500">${unit}</span> ${comparisonHtml}</div></li>`;
+            };
+
+            html += createRow('Tension Strength', predictions.tension_strenght, originalPredictions?.tension_strenght, 'MPa', true);
+            html += createRow('Roughness', predictions.roughness, originalPredictions?.roughness, 'µm', false);
+            html += createRow('Elongation', predictions.elongation, originalPredictions?.elongation, '%', true);
+
+            html += '</ul>';
+            element.innerHTML = html;
+        }
+
+        function displayRecommendations(newSettings, oldSettings) {
+            let html = '<ul class="space-y-2">';
+            for (const key in newSettings) {
+                const oldValue = oldSettings[key];
+                const newValue = typeof newSettings[key] === 'number' ? newSettings[key].toFixed(2) : newSettings[key];
+
+                if (String(oldValue) !== String(newValue)) {
+                    html += `<li class="flex justify-between"><span class="text-gray-400 capitalize">${key.replace(/_/g, ' ')}:</span><div class="flex items-center gap-2"><span class="text-gray-500 line-through">${oldValue}</span> <span class="font-semibold text-green-400">${newValue}</span></div></li>`;
+                } else {
+                    html += `<li class="flex justify-between"><span class="text-gray-400 capitalize">${key.replace(/_/g, ' ')}:</span><span class="font-semibold text-white">${newValue}</span></li>`;
+                }
+            }
+            html += '</ul>';
+            recommendationsDisplay.innerHTML = html;
+        }
+
+        async function handleFileUpload(file) {
+            if (!file) return;
+            statusDiv.textContent = 'Uploading and processing file...';
+            fileUploadText.textContent = file.name;
+            optimizeButton.disabled = true;
+            const formData = new FormData();
+            formData.append('gcode', file);
+            try {
+                const response = await fetch(`${API_BASE_URL}/upload`, { method: 'POST', body: formData });
+                if (!response.ok) { throw new Error(`Server error: ${response.statusText}`); }
+                const data = await response.json();
+                currentSettings = data.settings;
+                currentPredictions = data.predictions;
+                displayParameters(currentSettings);
+                displayPredictions(currentPredictions, predictionsDisplay);
+                statusDiv.textContent = 'Ready to optimize.';
+                optimizeButton.disabled = false;
+                recommendationsDisplay.innerHTML = '<p class="text-gray-500">Recommendations will appear after optimization.</p>';
+                optimizedPredictionsDisplay.innerHTML = '<p class="text-gray-500">New predictions will appear here.</p>';
+            } catch (error) {
+                statusDiv.textContent = `Error: Could not connect to backend. Is it running?`;
+                console.error("Upload error:", error);
+            }
+        }
+
+        async function handleOptimization() {
+            if (!currentSettings) return;
+
+            const selectedGoals = Array.from(optimizationGoalsContainer.querySelectorAll('input[type="checkbox"]:checked'))
+                .map(cb => cb.value);
+
+            if (selectedGoals.length === 0) {
+                statusDiv.textContent = 'Please select at least one optimization goal.';
+                return;
+            }
+
+            const lockedParameters = {};
+            const lockCheckboxes = parametersDisplay.querySelectorAll('.lock-checkbox:checked');
+            lockCheckboxes.forEach(cb => {
+                const paramName = cb.name;
+                lockedParameters[paramName] = currentSettings[paramName];
+            });
+
+            statusDiv.textContent = 'Optimizing... (This may take a moment)';
+            optimizeButton.disabled = true;
+            optimizerSpinner.classList.remove('hidden');
+            optimizeButtonText.classList.add('hidden');
+            try {
+                const response = await fetch(`${API_BASE_URL}/optimize`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        goals: selectedGoals,
+                        locked_parameters: lockedParameters
+                    })
+                });
+                if (!response.ok) { throw new Error(`Server error: ${response.statusText}`); }
+                const data = await response.json();
+                displayRecommendations(data.recommendedSettings, currentSettings);
+                displayPredictions(data.optimizedPredictions, optimizedPredictionsDisplay, currentPredictions);
+                statusDiv.textContent = 'Optimization complete.';
+            } catch (error) {
+                statusDiv.textContent = `Error: Optimization failed.`;
+                console.error("Optimization error:", error);
+            } finally {
+                optimizeButton.disabled = false;
+                optimizerSpinner.classList.add('hidden');
+                optimizeButtonText.classList.remove('hidden');
+            }
+        }
+
+        gcodeInput.addEventListener('change', (event) => handleFileUpload(event.target.files[0]));
+        optimizeButton.addEventListener('click', handleOptimization);
+
+        // Add event listener for drag and drop
+        const dropZone = document.querySelector('.border-dashed');
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('border-blue-500', 'bg-gray-600');
+        });
+        dropZone.addEventListener('dragleave', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('border-blue-500', 'bg-gray-600');
+        });
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('border-blue-500', 'bg-gray-600');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                gcodeInput.files = files;
+                handleFileUpload(files[0]);
+            }
+        });
+
+    </script>
+</body>
+
+</html>
